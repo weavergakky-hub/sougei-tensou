@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>送迎表を転送</title>
+<style>
+  body { font-family: sans-serif; text-align: center; padding: 40px 20px; }
+  button { font-size: 18px; padding: 14px 32px; border: 0; border-radius: 8px; background: #06c755; color: #fff; }
+</style>
+</head>
+<body>
+<p id="msg">準備しています…</p>
+<button id="send" hidden>送る相手を選ぶ</button>
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script>
+// このページには、名前やシフトの情報は書かない。送る中身は、開くたびに Apps Script から受け取る。
+var LIFF_ID = '2013106112-6c9yXFY4';
+var msg = document.getElementById('msg'), button = document.getElementById('send');
+function say(text) { msg.textContent = text; }
+
+liff.init({ liffId: LIFF_ID }).then(function () {
+  if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
+  var q = new URLSearchParams(location.search);
+  var app = q.get('a') || '', key = q.get('k') || '';
+  if (!/^[A-Za-z0-9_-]{20,}$/.test(app) || !key) { say('LINEの「転送する」ボタンから開いてください。'); return; }
+  return fetch('https://script.google.com/macros/s/' + app + '/exec', { method: 'POST', body: JSON.stringify({ sougeiShare: key }) })
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      if (!data.messages) { say('時間がたったので、LINEでもう一度「送迎表」を出してください。'); return; }
+      if (!liff.isApiAvailable('shareTargetPicker')) { say('この端末では転送の画面を出せません。スマホのLINEで試してください。'); return; }
+      var open = function () {
+        liff.shareTargetPicker(data.messages).then(function (result) {
+          say(result ? '送りました。' : '送るのをやめました。');
+          button.hidden = !!result;
+        }).catch(function () { say('送れませんでした。もう一度押してください。'); });
+      };
+      say('写真と文章を送ります。');
+      button.hidden = false;
+      button.onclick = open;
+      open();
+    });
+}).catch(function () { say('開けませんでした。LINEからもう一度開いてください。'); });
+</script>
+</body>
+</html>
