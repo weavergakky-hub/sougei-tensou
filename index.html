@@ -25,15 +25,22 @@ liff.init({ liffId: LIFF_ID }).then(function () {
   var q = new URLSearchParams(location.search);
   var app = q.get('a') || '', key = q.get('k') || '';
   if (!/^[A-Za-z0-9_-]{20,}$/.test(app) || !key) { say('LINEの「転送する」ボタンから開いてください。'); return; }
-  return fetch('https://script.google.com/macros/s/' + app + '/exec', { method: 'POST', body: JSON.stringify({ sougeiShare: key }) })
+  var url = 'https://script.google.com/macros/s/' + app + '/exec';
+  var tell = function (sent) {              // 結果を、社内グループに知らせる
+    return fetch(url, { method: 'POST', body: JSON.stringify({ sougeiResult: key, sent: sent }) }).catch(function () {});
+  };
+  return fetch(url, { method: 'POST', body: JSON.stringify({ sougeiShare: key }) })
     .then(function (r) { return r.json(); })
     .then(function (data) {
       if (!data.messages) { say('時間がたったので、LINEでもう一度「送迎表」を出してください。'); return; }
       if (!liff.isApiAvailable('shareTargetPicker')) { say('この端末では転送の画面を出せません。スマホのLINEで試してください。'); return; }
       var open = function () {
         liff.shareTargetPicker(data.messages).then(function (result) {
-          say(result ? '送りました。' : '送るのをやめました。');
+          say(result ? (data.label || '送迎表') + 'の転送完了です。' : '転送を取り消しました。');
           button.hidden = !!result;
+          tell(!!result).then(function () {
+            if (result && liff.isInClient()) setTimeout(function () { liff.closeWindow(); }, 1500);
+          });
         }).catch(function () { say('送れませんでした。もう一度押してください。'); });
       };
       say('写真と文章を送ります。');
