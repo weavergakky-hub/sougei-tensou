@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="format-detection" content="telephone=no">
+<title>マイシフト</title>
+<style>
+:root{--bg:#f3f5f8;--card:#fff;--ink:#17212e;--sub:#657283;--line:#e6eaf0;--brand:#1f4e78;--sat:#1767c4;--sun:#d23b3b;--today:#f5a300}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{color-scheme:light;-webkit-text-size-adjust:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.wrap{max-width:520px;margin:0 auto}
+header{background:linear-gradient(150deg,#24598a,#163a5c);color:#fff;padding:16px 16px 54px}
+.who{display:flex;justify-content:space-between;align-items:center;font-size:13px;opacity:.9}
+.who b{font-size:15px}
+.period{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
+.period h1{font-size:23px;text-align:center;line-height:1.3}
+.period p{font-size:13px;opacity:.85;text-align:center;font-variant-numeric:tabular-nums}
+.nav{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:22px;line-height:1}
+.nav:disabled{opacity:.25}
+.next{margin:-40px 14px 0;background:var(--card);border-radius:18px;box-shadow:0 8px 24px rgba(20,45,75,.14);padding:14px 16px;position:relative}
+.next .cap{display:flex;gap:8px;align-items:center;font-size:12px;font-weight:700;color:var(--sub)}
+.badge{background:var(--today);color:#fff;border-radius:999px;padding:1px 10px;font-size:12px}
+.next .date{font-size:19px;font-weight:800;margin-top:4px}
+.job{display:flex;align-items:center;gap:10px;margin-top:8px}
+.job i{width:6px;align-self:stretch;border-radius:3px;background:var(--c)}
+.job .slot{font-size:12px;font-weight:700;color:var(--sub);width:20px}
+.job .place{font-weight:700;font-size:15px}
+.job .time{margin-left:auto;font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 14px 0}
+.stat{background:var(--card);border-radius:12px;padding:5px;text-align:center;display:flex;align-items:baseline;justify-content:center;gap:5px;flex-direction:row-reverse}
+.stat b{font-size:20px;line-height:1.3;font-variant-numeric:tabular-nums}
+.stat span{font-size:11px;color:var(--sub);font-weight:700}
+.toolbar{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 14px 8px}
+.tabs{display:flex;background:#dee4ec;border-radius:12px;padding:3px}
+.tabs button{flex:1;padding:7px 2px;border-radius:9px;font-size:14px;font-weight:700;color:var(--sub)}
+.tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.cols,.day{display:grid;grid-template-columns:42px 38px repeat(3,minmax(0,1fr));gap:5px;align-items:stretch}
+.cols{padding:8px 6px 0;font-size:14px;font-weight:700;color:var(--sub);text-align:center}
+.list{margin:0 10px;background:var(--card);border-radius:16px;overflow:hidden}
+.toolbar{padding-left:10px;padding-right:10px}
+.month{background:#e9eef5;font-size:13px;font-weight:800;color:var(--brand);padding:4px 14px}
+.day{padding:5px 6px;border-bottom:1px solid var(--line);scroll-margin-top:96px}
+.day.today{background:#fff4d6;box-shadow:inset 0 0 0 3px var(--today)}
+.d{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}
+.d b{font-size:24px;font-variant-numeric:tabular-nums}
+.d span{font-size:13px;font-weight:700}
+.sat .d b,.sat .d span{color:var(--sat)}.sun .d b,.sun .d span{color:var(--sun)}
+.wish{display:flex;align-items:center;justify-content:center;text-align:center;font-size:10px;line-height:1.3;color:#8a5a22;background:#fdf1e4;border-radius:7px;font-weight:700;padding:2px;overflow:hidden;overflow-wrap:anywhere}
+.cell{min-height:50px;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.2;padding:3px 1px}
+.cell.work{background:var(--c);color:#fff}
+.cell.work b{font-size:14px}
+.cell.work span{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
+.cell.work span small{font-size:11px;font-weight:700;opacity:.9}
+.cell.open{color:#c3cbd6;font-size:14px}
+.cell.off{background:#f1f3f6}
+.cell.red{background:#fde0e0;color:var(--sun);font-size:15px;font-weight:700}
+.restbar{grid-column:3/-1;display:flex;align-items:center;justify-content:center;background:#f1f3f6;border-radius:9px;color:#8b95a3;font-size:14px;font-weight:700}
+.day.rest{min-height:46px}
+.day.past{background:#fafbfc}
+.day.past .d,.day.past .wish,.day.past .cell,.day.past .restbar{opacity:.62}
+.cal{display:none;margin:0 14px;background:var(--card);border-radius:16px;padding:8px;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.cal h4{font-size:11px;text-align:center;color:var(--sub);padding:2px 0}
+.cal .c{min-height:64px;border-radius:8px;border:1px solid var(--line);padding:2px;text-align:center}
+.cal .c.blank{border:0}
+.cal .c.today{border:2px solid var(--today)}
+.cal .c.rest{background:#eef0f3}
+.cal .c b{font-size:12px;display:block}
+.cal .tag{display:block;font-size:10px;font-weight:700;border-radius:4px;background:var(--c);color:#fff;margin-top:2px;white-space:nowrap;overflow:hidden}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:12px 18px 0;font-size:11px;color:var(--sub)}
+.legend span{display:flex;align-items:center;gap:5px}
+.legend i{width:12px;height:12px;border-radius:3px}
+.updated{text-align:center;font-size:11px;color:var(--sub);margin-top:14px}
+.empty{text-align:center;color:var(--sub);padding:30px 0;font-size:14px}
+[hidden]{display:none!important}
+.gate{margin:48px 18px;background:#fff;border-radius:18px;padding:24px 20px;box-shadow:0 8px 24px rgba(20,45,75,.12)}
+.gate h1{font-size:22px;color:var(--brand);margin-bottom:8px}
+.gate label{display:block;font-size:14px;font-weight:700;margin-top:16px}
+.gate input{display:block;width:100%;font-size:22px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;margin-top:4px}
+.gate button{display:block;width:100%;margin-top:22px;background:var(--brand);color:#fff;font-weight:700;font-size:17px;padding:13px;border-radius:12px}
+.gate button:disabled{opacity:.5}
+</style>
+</head>
+<body>
+<div class="wrap" id="gate">
+  <div class="gate">
+    <h1>マイシフト</h1>
+    <p id="gatemsg">読み込んでいます…</p>
+    <form id="form" hidden>
+      <label>社番<input id="inno" inputmode="numeric" autocomplete="off" required></label>
+      <label>確認コード(6けた)<input id="incode" inputmode="numeric" autocomplete="off" maxlength="6" required></label>
+      <button type="submit">登録してシフトを見る</button>
+    </form>
+  </div>
+</div>
+<div class="wrap" id="app" hidden>
+<header>
+  <div class="who"><b id="name"></b><span id="no"></span></div>
+  <div class="period">
+    <button class="nav" id="prev" aria-label="前の月">‹</button>
+    <div><h1 id="title"></h1><p id="range"></p></div>
+    <button class="nav" id="after" aria-label="次の月">›</button>
+  </div>
+</header>
+<section class="next" id="next"></section>
+<div class="stats" id="stats"></div>
+<div class="toolbar">
+  <div class="tabs">
+    <button data-v="all" class="on">すべての日</button>
+    <button data-v="work">勤務の日だけ</button>
+    <button data-v="cal">カレンダー</button>
+  </div>
+  <div class="cols" id="cols"><span>日</span><span>希望</span><span>朝</span><span>昼</span><span>夜</span></div>
+</div>
+<div class="list" id="list"></div>
+<div class="cal" id="cal"></div>
+<div class="legend" id="legend"></div>
+<p class="updated" id="updated"></p>
+</div>
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script>
+// このページには、名前やシフトの情報は書かない。開くたびに Apps Script から本人の分だけを受け取る。
+const LIFF_ID = "2013106112-u7DNdmsx";
+const APP = "AKfycbyo_6ijz9mZEHAkKVrYE0JP6rBjr_Xm6jDDJGU4xtGNmW9JfYgEM6L6t5JqY1C33EvuoQ";
+let DATA;
+const WD = "日月火水木金土", SLOTS = ["朝","昼","夜"];
+const COLORS = {"一畑":"#0b8a47","紺家":"#0a66ad","長生閣":"#4d8a1f","玉泉":"#067ea8","一水":"#984470","エンフィ":"#cf4a58","ツイン":"#b56a12"};
+const OTHER = "#4f5d70";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const parse = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y,m-1,d); };
+const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const md = d => `${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]})`;
+const today = iso(new Date());
+// セルの値: "o"=空き "x"=対象外 "r"=赤い枠 それ以外=勤務
+function job(v){
+  if (["o","x","r",""].includes(v) || v.startsWith("r:")) return null;
+  const m = v.match(/^【(.+?)】\s*(.*)$/);
+  const label = m ? m[1] : v, time = m ? m[2].replace("~","〜") : "";
+  const place = label.split("：")[0];
+  return {place, label, time, style:`--c:${COLORS[place] || OTHER}`};
+}
+const isRest = day => !jobs(day).length && (/希望休|公休/.test(day.wish) || day.s.every(v => v === "x"));
+const jobs = day => day.s.map((v,i) => ({j:job(v), slot:SLOTS[i]})).filter(x => x.j);
+let idx = 0;
+let view = "all";
+
+function renderNext(){
+  const all = DATA.periods.flatMap(p => p.days);
+  const day = all.find(d => d.date >= today && jobs(d).length);
+  if (!day) { $("next").innerHTML = '<div class="cap">次の勤務</div><div class="date">予定はまだありません</div>'; return; }
+  const d = parse(day.date), diff = Math.round((d - parse(today))/864e5);
+  const when = diff === 0 ? "今日" : diff === 1 ? "明日" : `あと${diff}日`;
+  $("next").innerHTML = `<div class="cap">次の勤務<span class="badge">${when}</span></div><div class="date">${md(d)}</div>` +
+    jobs(day).map(({j,slot}) => `<div class="job" style="${j.style}"><i></i><span class="slot">${slot}</span><span class="place">${esc(j.label)}</span><span class="time">${esc(j.time)}</span></div>`).join("");
+}
+function cell(v){
+  const j = job(v);
+  if (j) {
+    const [from, to] = j.time.replace(/\(.*\)/,"").split("〜");
+    const body = to ? `<span>${esc(from)}<br><small>〜${esc(to)}</small></span>` : "";
+    return `<div class="cell work" style="${j.style}"><b>${esc(j.place)}</b>${body}</div>`;
+  }
+  if (v === "o") return '<div class="cell open">○</div>';
+  if (v === "r") return '<div class="cell red">○</div>';
+  if (v.startsWith("r:")) return `<div class="cell red">${esc(v.slice(2))}</div>`;
+  return `<div class="cell ${v === "x" ? "off" : ""}"></div>`;
+}
+function row(day){
+  const d = parse(day.date), w = d.getDay(), rest = isRest(day);
+  const cls = ["day", w===6?"sat":w===0?"sun":"", day.date===today?"today":"", day.date<today?"past":"", rest?"rest":""].join(" ");
+  const wish = /希望休|公休/.test(day.wish) ? "休" : day.wish.replace(/[,、 ]/g,"") || "未";
+  const body = rest ? `<div class="restbar">${esc(/公休/.test(day.wish) ? "公休日" : /希望休/.test(day.wish) ? "希望休" : "お休み")}</div>` : day.s.map(cell).join("");
+  return `<div class="${cls}" id="d${day.date}"><div class="d"><b>${d.getDate()}</b><span>${WD[w]}</span></div><div class="wish">${esc(wish)}</div>${body}</div>`;
+}
+function render(){
+  const p = DATA.periods[idx];
+  $("name").textContent = DATA.name + " さん";
+  $("no").textContent = "社番 " + DATA.no;
+  $("title").textContent = `${p.year}年 ${p.month}月期シフト`;
+  $("range").textContent = `月初 ${md(parse(p.start))} 〜 月末 ${md(parse(p.end))}`;
+  $("prev").disabled = idx === 0;
+  $("after").disabled = idx === DATA.periods.length - 1;
+  const worked = p.days.filter(d => jobs(d).length);
+  $("stats").innerHTML = [[worked.length,"勤務日"],[p.days.reduce((n,d)=>n+jobs(d).length,0),"コマ"],[p.days.filter(d=>/希望休|公休/.test(d.wish)).length,"希望休"]]
+    .map(([n,l]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join("");
+  const rows = view === "work" ? worked : p.days;
+  let html = "";
+  let month = "";
+  html += rows.map(day => {
+    const m = parse(day.date).getMonth() + 1;
+    const head = m !== month ? `<div class="month">${m}月</div>` : "";
+    month = m;
+    return head + row(day);
+  }).join("");
+  $("list").innerHTML = html || '<div class="empty">勤務の予定はまだありません</div>';
+  const first = parse(p.days[0].date);
+  $("cal").innerHTML = [..."日月火水木金土"].map(w => `<h4>${w}</h4>`).join("") + '<div class="c blank"></div>'.repeat(first.getDay()) +
+    p.days.map((day,i) => {
+      const d = parse(day.date), rest = isRest(day);
+      const head = i === 0 || d.getDate() === 1 ? `${d.getMonth()+1}/${d.getDate()}` : d.getDate();
+      return `<button class="c ${day.date===today?"today":""} ${rest?"rest":""}" data-d="${day.date}"><b>${head}</b>${jobs(day).map(({j,slot}) => `<span class="tag" style="${j.style}">${slot} ${esc(j.place)}</span>`).join("")}</button>`;
+    }).join("");
+  $("list").style.display = view === "cal" ? "none" : "block";
+  $("cols").style.display = view === "cal" ? "none" : "grid";
+  $("cal").style.display = view === "cal" ? "grid" : "none";
+  const places = [...new Set(p.days.flatMap(d => jobs(d).map(x => x.j.place)))];
+  $("legend").innerHTML = places.map(n => `<span><i style="background:${COLORS[n]||OTHER}"></i>${esc(n)}</span>`).join("") +
+    '<span>○ 出られる(勤務は未定)</span><span><i style="background:#dfe3e8"></i>希望なし・休み</span>';
+  $("updated").textContent = p.updated ? `最終更新 ${p.updated}` : "";
+}
+$("prev").onclick = () => { idx--; render(); };
+$("after").onclick = () => { idx++; render(); };
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+  view = b.dataset.v;
+  document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
+  render();
+});
+$("cal").onclick = e => {
+  const c = e.target.closest("[data-d]"); if (!c) return;
+  document.querySelector('[data-v="all"]').click();
+  $("d" + c.dataset.d).scrollIntoView({behavior:"smooth", block:"start"});
+};
+const MESSAGES = {
+  wrong: "社番か確認コードが違います。",
+  used: "この社番は、別のLINEで登録されています。会社に連絡してください。",
+  locked: "何度も違ったので、止めています。会社に連絡してください。",
+  server: "読み込めませんでした。時間をおいて、もう一度開いてください。"
+};
+function say(text){ $("gate").hidden = false; $("app").hidden = true; $("gatemsg").textContent = text; }
+async function ask(extra){
+  const res = await fetch(`https://script.google.com/macros/s/${APP}/exec`, {method:"POST", body:JSON.stringify({myshift:{idToken:liff.getIDToken(), ...extra}})});
+  return res.json();
+}
+function show(answer){
+  if (answer.error === "login") {
+    if (sessionStorage.getItem("relogin")) return say(MESSAGES.server);
+    sessionStorage.setItem("relogin", "1"); liff.logout(); liff.login({redirectUri:location.href}); return;
+  }
+  sessionStorage.removeItem("relogin");
+  if (answer.error === "register") { say("最初の1回だけ、社番と確認コードを入れてください。"); $("form").hidden = false; return; }
+  if (answer.error) { say(MESSAGES[answer.error] || MESSAGES.server); $("form").hidden = answer.error !== "wrong"; return; }
+  if (!answer.periods.length) return say("シフトがまだ作られていません。");
+  DATA = answer;
+  idx = DATA.periods.findIndex(p => p.start <= today && today <= p.end);
+  if (idx < 0) idx = DATA.periods.length - 1;
+  $("gate").hidden = true; $("app").hidden = false;
+  renderNext(); render();
+}
+$("form").onsubmit = async e => {
+  e.preventDefault();
+  const half = s => s.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).trim();
+  const button = $("form").querySelector("button");
+  button.disabled = true; $("gatemsg").textContent = "確認しています…";
+  try { show(await ask({no:half($("inno").value), code:half($("incode").value)})); }
+  catch (err) { say(MESSAGES.server); }
+  button.disabled = false;
+};
+liff.init({liffId:LIFF_ID}).then(async () => {
+  if (!liff.isLoggedIn()) { liff.login({redirectUri:location.href}); return; }
+  show(await ask());
+}).catch(() => say(MESSAGES.server));
+</script>
+</body>
+</html>
