@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="format-detection" content="telephone=no">
-<title>マイシフト</title>
+<title>トラストマイシフト</title>
 <style>
 :root{--bg:#f3f5f8;--card:#fff;--ink:#17212e;--sub:#657283;--line:#e6eaf0;--brand:#1f4e78;--sat:#1767c4;--sun:#d23b3b;--today:#f5a300}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -14,6 +14,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP"
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .wrap{max-width:520px;margin:0 auto}
 header{background:linear-gradient(150deg,#24598a,#163a5c);color:#fff;padding:16px 16px 54px}
+.brand{text-align:center;font-size:14px;font-weight:800;letter-spacing:.08em;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,.2)}
 .who{display:flex;justify-content:space-between;align-items:center;font-size:13px;opacity:.9}
 .who b{font-size:15px}
 .period{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
@@ -60,6 +61,7 @@ header{background:linear-gradient(150deg,#24598a,#163a5c);color:#fff;padding:16p
 .cell.red{background:#fde0e0;color:var(--sun);font-size:15px;font-weight:700}
 .restbar{grid-column:3/-1;display:flex;align-items:center;justify-content:center;background:#f1f3f6;border-radius:9px;color:#8b95a3;font-size:14px;font-weight:700}
 .day.rest{min-height:46px}
+.pastbtn{display:block;width:100%;padding:13px;font-size:15px;font-weight:800;color:var(--brand);background:#eef4fb;border-bottom:1px solid var(--line)}
 .day.past{background:#fafbfc}
 .day.past .d,.day.past .wish,.day.past .cell,.day.past .restbar{opacity:.62}
 .cal{display:none;margin:0 14px;background:var(--card);border-radius:16px;padding:8px;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
@@ -87,7 +89,7 @@ header{background:linear-gradient(150deg,#24598a,#163a5c);color:#fff;padding:16p
 <body>
 <div class="wrap" id="gate">
   <div class="gate">
-    <h1>マイシフト</h1>
+    <h1>トラストマイシフト</h1>
     <p id="gatemsg">読み込んでいます…</p>
     <form id="form" hidden>
       <label>社番<input id="inno" inputmode="numeric" autocomplete="off" required></label>
@@ -98,6 +100,7 @@ header{background:linear-gradient(150deg,#24598a,#163a5c);color:#fff;padding:16p
 </div>
 <div class="wrap" id="app" hidden>
 <header>
+  <div class="brand">トラストマイシフト</div>
   <div class="who"><b id="name"></b><span id="no"></span></div>
   <div class="period">
     <button class="nav" id="prev" aria-label="前の月">‹</button>
@@ -146,7 +149,9 @@ function job(v){
 const isRest = day => !jobs(day).length && (/希望休|公休/.test(day.wish) || day.s.every(v => v === "x"));
 const jobs = day => day.s.map((v,i) => ({j:job(v), slot:SLOTS[i]})).filter(x => x.j);
 let idx = 0;
-let view = "all";
+// 過ぎた日を閉じたかどうかは、端末が覚える
+let view = "all", hidePast = false;
+try { hidePast = localStorage.getItem("hidePast") === "1"; } catch (e) {}
 
 function renderNext(){
   const all = DATA.periods.flatMap(p => p.days);
@@ -187,8 +192,13 @@ function render(){
   const worked = p.days.filter(d => jobs(d).length);
   $("stats").innerHTML = [[worked.length,"勤務日"],[p.days.reduce((n,d)=>n+jobs(d).length,0),"コマ"],[p.days.filter(d=>/希望休|公休/.test(d.wish)).length,"希望休"]]
     .map(([n,l]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join("");
-  const rows = view === "work" ? worked : p.days;
+  let rows = view === "work" ? worked : p.days;
   let html = "";
+  const past = rows.filter(d => d.date < today).length;
+  if (past && p.start <= today && today <= p.end) {
+    html = `<button class="pastbtn" id="pastbtn">${hidePast ? `過ぎた日を表示する(${past}日分) ▼` : "過ぎた日を閉じる ▲"}</button>`;
+    if (hidePast) rows = rows.filter(d => d.date >= today);
+  }
   let month = "";
   html += rows.map(day => {
     const m = parse(day.date).getMonth() + 1;
@@ -196,7 +206,12 @@ function render(){
     month = m;
     return head + row(day);
   }).join("");
-  $("list").innerHTML = html || '<div class="empty">勤務の予定はまだありません</div>';
+  $("list").innerHTML = html + (rows.length ? "" : '<div class="empty">この先の勤務の予定はまだありません</div>');
+  if ($("pastbtn")) $("pastbtn").onclick = () => {
+    hidePast = !hidePast;
+    try { localStorage.setItem("hidePast", hidePast ? "1" : "0"); } catch (e) {}
+    render();
+  };
   const first = parse(p.days[0].date);
   $("cal").innerHTML = [..."日月火水木金土"].map(w => `<h4>${w}</h4>`).join("") + '<div class="c blank"></div>'.repeat(first.getDay()) +
     p.days.map((day,i) => {
@@ -221,6 +236,7 @@ document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
 });
 $("cal").onclick = e => {
   const c = e.target.closest("[data-d]"); if (!c) return;
+  if (c.dataset.d < today) hidePast = false;
   document.querySelector('[data-v="all"]').click();
   $("d" + c.dataset.d).scrollIntoView({behavior:"smooth", block:"start"});
 };
