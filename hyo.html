@@ -31,10 +31,13 @@ header { position: sticky; top: 0; z-index: 10; background: var(--brand); color:
 .date small { display: block; font-size: 11px; opacity: .85; line-height: 1.2; }
 .date b { display: block; font-size: 19px; line-height: 1.2; }
 .date.on { background: #fff; color: var(--brand); }
+.date em { display: block; margin-top: 2px; border-radius: 6px; background: var(--red); color: #fff; font-style: normal; font-size: 11px; font-weight: 800; line-height: 16px; }
+.date em.zero { background: transparent; color: inherit; opacity: .6; }
 .date.mine::after { content: ""; position: absolute; top: 5px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: #ffcf33; }
 
 .tabs { display: flex; background: #dde3ea; border-radius: 12px; padding: 4px; margin: 12px 14px 0; }
-.tab { flex: 1; padding: 9px 4px; border-radius: 9px; font-weight: 700; color: var(--sub); font-size: 15px; }
+.tab .count { display: inline-block; min-width: 20px; margin-left: 4px; padding: 0 5px; border-radius: 999px; background: var(--red); color: #fff; font-size: 12px; line-height: 20px; vertical-align: 1px; }
+.tab { flex: 1; white-space: nowrap; padding: 9px 4px; border-radius: 9px; font-weight: 700; color: var(--sub); font-size: 15px; }
 .tab.on { background: #fff; color: var(--ink); box-shadow: 0 1px 4px rgba(0,0,0,.12); }
 
 h2.day { margin: 16px 16px 0; font-size: 20px; }
@@ -96,6 +99,46 @@ h2.day { margin: 16px 16px 0; font-size: 20px; }
 .stop .time { font-size: 21px; }
 .dest { font-size: 13px; color: var(--sub); font-weight: 600; }
 
+.card > h3 .lack { margin-left: 0; align-self: center; color: #fff; }
+.card > h3 .lack + span { margin-left: auto; }
+.lack { display: inline-block; background: var(--red); color: #fff; border-radius: 999px; padding: 1px 10px; font-size: 13px; font-weight: 800; white-space: nowrap; line-height: 1.6; }
+.lack-row { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--line); background: #fdeeee; color: var(--red); font-weight: 800; }
+.card > h3 + .lack-row { border-top: 0; }
+.lack-row span { margin-left: auto; color: var(--sub); font-size: 13px; font-weight: 600; }
+
+.total { margin: 12px 14px 0; display: flex; align-items: center; gap: 14px; background: var(--red); color: #fff; border-radius: 16px; padding: 14px 18px; }
+.total b { font-size: 40px; line-height: 1; font-variant-numeric: tabular-nums; }
+.total b small { font-size: 17px; margin-left: 2px; }
+.total div { font-weight: 700; font-size: 15px; line-height: 1.5; }
+.total div small { display: block; font-size: 12px; opacity: .85; }
+.total.zero { background: #1e8e55; }
+.short-day { scroll-margin-top: 140px; }
+.short-day > h3 { align-items: center; background: #f7f9fb; }
+.short-day > h3 .lack { margin-left: auto; }
+.short-day > h3 .ok { margin-left: auto; font-size: 13px; color: #1e8e55; font-weight: 800; }
+.short-day.none > h3 { border-bottom: 0; }
+.want { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 11px 14px; border-top: 1px solid var(--line); }
+.card > h3 + .want { border-top: 0; }
+.want .chip { font-weight: 800; font-size: 14px; padding: 3px 10px; }
+.want .site { font-weight: 800; font-size: 17px; line-height: 1.35; }
+.want .site small { display: block; font-size: 13px; color: var(--sub); font-weight: 600; font-variant-numeric: tabular-nums; }
+.want .num { color: var(--red); font-size: 28px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.want .num small { font-size: 13px; margin-left: 1px; }
+
+.lock { margin: 36px 20px 0; background: var(--card); border-radius: 18px; padding: 28px 22px; text-align: center; box-shadow: 0 2px 10px rgba(20,40,60,.1); }
+.lock .icon { font-size: 40px; line-height: 1; }
+.lock h2 { font-size: 19px; margin-top: 12px; }
+.lock p { font-size: 14px; color: var(--sub); margin-top: 6px; }
+.lock input { width: 100%; margin-top: 18px; padding: 13px 14px; border: 2px solid var(--line); border-radius: 12px; font-size: 18px; text-align: center; background: #fff; }
+.lock input:focus { outline: none; border-color: var(--me-line); }
+.lock .show { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 13px; color: var(--sub); }
+.lock .show input { width: 18px; height: 18px; margin: 0; }
+.lock .go { width: 100%; margin-top: 14px; padding: 13px; border-radius: 12px; background: var(--brand); color: #fff; font-weight: 800; font-size: 17px; }
+.lock .go:disabled { opacity: .6; }
+.lock .wrong { color: var(--red); font-weight: 700; min-height: 21px; margin-top: 10px; }
+body.locked .mebtn, body.locked .dates, body.locked .updated { display: none; }
+body.locked .bar { padding-bottom: 10px; }
+
 .empty, .state { margin: 40px 24px; text-align: center; color: var(--sub); }
 .foot { margin: 28px 14px 0; text-align: center; font-size: 13px; }
 .foot a { color: var(--sub); }
@@ -136,7 +179,7 @@ h2.day { margin: 16px 16px 0; font-size: 20px; }
 (function () {
   var ID = new URLSearchParams(location.search).get('s') || '';
   var WEEK = '日月火水木金土';
-  var data = null, day = '', view = 'list', me = load('sougei-me');
+  var data = null, sealed = null, day = '', view = 'list', me = load('sougei-me');
   var $ = function (id) { return document.getElementById(id); };
 
   function load(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
@@ -211,8 +254,11 @@ h2.day { margin: 16px 16px 0; font-size: 20px; }
     var count = {};
     here.forEach(function (p) { if (p.hours) count[p.hours] = (count[p.hours] || 0) + 1; });
     var hours = Object.keys(count).sort(function (a, b) { return count[b] - count[a]; })[0] || '';
+    var short = g.short || [], lack = lackOf(g);
+    if (!hours && short.length) hours = short[0].hours || '';
     var other = function (p) { return p.hours && p.hours !== hours ? p.hours : ''; };
-    var html = '<section class="card"><h3>' + esc(g.site || 'その他') + (hours ? '<span>勤務 ' + esc(hours) + '</span>' : '') + '</h3>';
+    var html = '<section class="card"><h3>' + esc(g.site || 'その他') + (lack ? '<span class="lack">欠員 ' + lack + '人</span>' : '') +
+      (hours ? '<span>勤務 ' + esc(hours) + '</span>' : '') + '</h3>';
     var rides = here.filter(function (p) { return !isSelf(p); }).sort(function (a, b) { return minutes(a.time) - minutes(b.time); });
     bundle(rides, function (p) { return [clock(p.time), p.place, p.go, p.back].join('|'); }).forEach(function (ps) {
       var p = ps[0], changed = ps.some(function (x) { return x.changed; });
@@ -227,6 +273,9 @@ h2.day { margin: 16px 16px 0; font-size: 20px; }
       html += '<div class="ride self"><div class="self-tag">自分で<br>行く</div><div><div class="names">' +
         selves.map(function (x) { return nameChip(x, other(x)); }).join('') + '</div></div>' + memos(selves) + '</div>';
     }
+    short.forEach(function (x) {
+      html += '<div class="lack-row">あと ' + x.n + '人 足りません' + (x.hours && x.hours !== hours ? '<span>' + esc(x.hours) + '</span>' : '') + '</div>';
+    });
     if (off.length) {
       html += '<div class="off"><b>お休み</b>' + off.map(function (p) { return '<s>' + esc(plain(p.name)) + '</s>'; }).join('') + '</div>';
     }
@@ -241,6 +290,41 @@ h2.day { margin: 16px 16px 0; font-size: 20px; }
   }
   function slotHead(n) {
     return '<div class="slot s-' + n + '"><span class="chip">' + n + '</span></div>';
+  }
+
+  // ---------- 欠員 ----------
+  function lackOf(g) { return (g.short || []).reduce(function (a, x) { return a + x.n; }, 0); }
+  function wants(d) {                       // その日の欠員を、時間帯・現場・勤務時間ごとにまとめる
+    var out = [];
+    d.slots.forEach(function (s) {
+      s.groups.forEach(function (g) {
+        var seen = g.people.filter(function (p) { return !p.off && p.hours; }).map(function (p) { return p.hours; });
+        var usual = seen.every(function (h) { return h === seen[0]; }) ? seen[0] || '' : '';     // 人によって違う時は書かない
+        (g.short || []).forEach(function (x) {
+          var w = { slot: s.name, site: g.site || 'その他', hours: x.hours || usual, n: x.n };
+          var same = out.filter(function (y) { return y.slot === w.slot && y.site === w.site && y.hours === w.hours; })[0];
+          if (same) same.n += w.n; else out.push(w);
+        });
+      });
+    });
+    return out;
+  }
+  function sum(list) { return list.reduce(function (a, w) { return a + w.n; }, 0); }
+  function shortView(list) {
+    var all = list.reduce(function (a, d) { return a + sum(wants(d)); }, 0);
+    var a = dateOf(list[0].date), b = dateOf(list[list.length - 1].date);
+    var range = a.m + '/' + a.d + (list.length > 1 ? '〜' + b.m + '/' + b.d : '');
+    return '<div class="total' + (all ? '' : ' zero') + '"><b>' + all + '<small>人</small></b><div>' +
+      (all ? '足りていません' : '欠員はありません') + '<small>' + range + ' の合計</small></div></div>' +
+      list.map(function (d) {
+        var o = dateOf(d.date), w = wants(d);
+        return '<section class="card short-day' + (w.length ? '' : ' none') + '" id="short-' + d.date + '"><h3>' + o.m + '月' + o.d + '日（' + o.w + '）' +
+          (w.length ? '<span class="lack">欠員 ' + sum(w) + '人</span>' : '<span class="ok">✓ 欠員なし</span>') + '</h3>' +
+          w.map(function (x) {
+            return '<div class="want s-' + x.slot + '"><span class="chip">' + x.slot + '</span><div class="site">' + esc(x.site) +
+              (x.hours ? '<small>' + esc(x.hours) + '</small>' : '') + '</div><div class="num">' + x.n + '<small>人</small></div></div>';
+          }).join('') + '</section>';
+      }).join('');
   }
 
   // ---------- 運転する人 ----------
@@ -339,18 +423,20 @@ h2.day { margin: 16px 16px 0; font-size: 20px; }
     var tomorrow = new Date(Date.now() + 33 * 3600000).toISOString().slice(0, 10);
     $('dates').innerHTML = list.map(function (x) {
       var o = dateOf(x.date);
+      var n = view === 'short' ? sum(wants(x)) : 0;
       return '<button class="date' + (x.date === day ? ' on' : '') + (me && involves(x, me) ? ' mine' : '') + '" data-d="' + x.date + '"><small>' +
-        (x.date === now ? '今日' : x.date === tomorrow ? '明日' : o.m + '月') + '</small><b>' + o.d + '</b><small>' + o.w + '</small></button>';
+        (x.date === now ? '今日' : x.date === tomorrow ? '明日' : o.m + '月') + '</small><b>' + o.d + '</b><small>' + o.w + '</small>' +
+        (view === 'short' ? '<em' + (n ? '>' + n + '人' : ' class="zero">0') + '</em>' : '') + '</button>';
     }).join('');
-    var o = dateOf(d.date);
-    $('main').innerHTML =
+    var o = dateOf(d.date), lacking = sum(wants(d));
+    var tab = function (v, label) { return '<button class="tab' + (view === v ? ' on' : '') + '" data-v="' + v + '">' + label + '</button>'; };
+    var tabs = '<div class="tabs">' + tab('list', '現場ごと') + tab('drive', '🚗 運転する人') +
+      tab('short', '欠員' + (lacking ? '<span class="count">' + lacking + '</span>' : '')) + '</div>';
+    $('main').innerHTML = (view === 'short' ? tabs + shortView(list) :
       '<h2 class="day">' + o.m + '月' + o.d + '日（' + o.w + '）</h2>' +
       d.office.map(function (n) { return '<div class="notice">' + esc(n) + '</div>'; }).join('') +
-      mineBox(d) +
-      '<div class="tabs"><button class="tab' + (view === 'list' ? ' on' : '') + '" data-v="list">現場ごと</button>' +
-      '<button class="tab' + (view === 'drive' ? ' on' : '') + '" data-v="drive">🚗 運転する人ごと</button></div>' +
-      (view === 'list' ? listView(d) : driveView(d)) +
-      (ID ? '<p class="foot"><a href="https://docs.google.com/spreadsheets/d/' + esc(ID) + '/edit?openExternalBrowser=1" rel="noreferrer">元の表の形で見る</a></p>' : '');
+      mineBox(d) + tabs + (view === 'list' ? listView(d) : driveView(d))) +
+      (ID && !data.locked ? '<p class="foot"><a href="https://docs.google.com/spreadsheets/d/' + esc(ID) + '/edit?openExternalBrowser=1" rel="noreferrer">元の表の形で見る</a></p>' : '');
   }
   function people() {
     var map = {};
@@ -383,10 +469,171 @@ h2.day { margin: 16px 16px 0; font-size: 20px; }
     else if (b.hasAttribute('data-k')) {
       me = b.getAttribute('data-k'); save('sougei-me', me); save('sougei-label', b.getAttribute('data-l'));
       $('picker').hidden = true; render(); window.scrollTo(0, 0);
-    } else if (b.hasAttribute('data-d')) { day = b.getAttribute('data-d'); render(); window.scrollTo(0, 0); }
-    else if (b.hasAttribute('data-v')) { view = b.getAttribute('data-v'); render(); }
+    } else if (b.hasAttribute('data-d')) {
+      day = b.getAttribute('data-d'); var left = $('dates').scrollLeft; render(); $('dates').scrollLeft = left;
+      if (view === 'short') $('short-' + day).scrollIntoView(); else window.scrollTo(0, 0);
+    } else if (b.hasAttribute('data-v')) { view = b.getAttribute('data-v'); render(); if (view === 'short') window.scrollTo(0, 0); }
   });
   $('search').addEventListener('input', drawNames);
+
+  // --- 暗号の部品(Apps Script とスマホ用ページで同じもの) ---
+  var SOUGEI_SHA_K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  function sougeiShaStart() { return new Int32Array([0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]); }
+  function sougeiShaBlock(h, w) {                // w の先頭16個が1ブロック
+    var a = h[0], b = h[1], c = h[2], d = h[3], e = h[4], f = h[5], g = h[6], k = h[7], i, x, y, t1, t2;
+    for (i = 16; i < 64; i++) {
+      x = w[i - 15]; y = w[i - 2];
+      w[i] = (w[i - 16] + (((x >>> 7) | (x << 25)) ^ ((x >>> 18) | (x << 14)) ^ (x >>> 3)) + w[i - 7] + (((y >>> 17) | (y << 15)) ^ ((y >>> 19) | (y << 13)) ^ (y >>> 10))) | 0;
+    }
+    for (i = 0; i < 64; i++) {
+      t1 = (k + (((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7))) + ((e & f) ^ (~e & g)) + SOUGEI_SHA_K[i] + w[i]) | 0;
+      t2 = ((((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10))) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+      k = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+    }
+    h[0] = (h[0] + a) | 0; h[1] = (h[1] + b) | 0; h[2] = (h[2] + c) | 0; h[3] = (h[3] + d) | 0;
+    h[4] = (h[4] + e) | 0; h[5] = (h[5] + f) | 0; h[6] = (h[6] + g) | 0; h[7] = (h[7] + k) | 0;
+  }
+  function sougeiSha(start, bytes, before) {     // before: start までに読み込んだバイト数
+    var h = new Int32Array(start), w = new Int32Array(64);
+    var buf = new Uint8Array(((bytes.length + 72) >> 6) << 6), bits = (before + bytes.length) * 8, i, j;
+    buf.set(bytes); buf[bytes.length] = 128;
+    for (i = 0; i < 4; i++) buf[buf.length - 1 - i] = (bits >>> (8 * i)) & 255;
+    for (i = 0; i < buf.length; i += 64) {
+      for (j = 0; j < 16; j++) w[j] = (buf[i + j * 4] << 24) | (buf[i + j * 4 + 1] << 16) | (buf[i + j * 4 + 2] << 8) | buf[i + j * 4 + 3];
+      sougeiShaBlock(h, w);
+    }
+    return h;
+  }
+  function sougeiBytes(words) {
+    var out = new Uint8Array(words.length * 4);
+    for (var i = 0; i < out.length; i++) out[i] = (words[i >> 2] >>> (24 - 8 * (i % 4))) & 255;
+    return out;
+  }
+  function sougeiHmacKey(key) {
+    if (key.length > 64) key = sougeiBytes(sougeiSha(sougeiShaStart(), key, 0));
+    var pad = function (v) {
+      var w = new Int32Array(64), h = sougeiShaStart();
+      for (var i = 0; i < 64; i++) w[i >> 2] |= ((key[i] || 0) ^ v) << (24 - 8 * (i % 4));
+      sougeiShaBlock(h, w);
+      return h;
+    };
+    return { i: pad(0x36), o: pad(0x5c) };
+  }
+  function sougeiHmac(k, message) { return sougeiBytes(sougeiSha(k.o, sougeiBytes(sougeiSha(k.i, message, 64)), 64)); }
+  function sougeiJoin(a, b) { var out = new Uint8Array(a.length + b.length); out.set(a); out.set(b, a.length); return out; }
+  // パスワードから64バイトの鍵を作る(PBKDF2)。総当たりに時間がかかるよう、何回もくり返す
+  function sougeiStretch(password, salt, rounds) {
+    var k = sougeiHmacKey(sougeiUtf8(password)), out = new Uint8Array(64), w = new Int32Array(64);
+    for (var part = 1; part <= 2; part++) {
+      var first = sougeiHmac(k, sougeiJoin(salt, new Uint8Array([0, 0, 0, part])));
+      var u = new Int32Array(8), sum = new Int32Array(8), i, j;
+      for (j = 0; j < 32; j++) u[j >> 2] |= first[j] << (24 - 8 * (j % 4));
+      sum.set(u);
+      for (i = 1; i < rounds; i++) {
+        var inner = new Int32Array(k.i), outer = new Int32Array(k.o);
+        w.set(u); w[8] = 0x80000000 | 0; w.fill(0, 9, 15); w[15] = 768; sougeiShaBlock(inner, w);
+        w.set(inner); w[8] = 0x80000000 | 0; w.fill(0, 9, 15); w[15] = 768; sougeiShaBlock(outer, w);
+        u = outer;
+        for (j = 0; j < 8; j++) sum[j] ^= u[j];
+      }
+      out.set(sougeiBytes(sum), (part - 1) * 32);
+    }
+    return out;
+  }
+  function sougeiStream(key, nonce, bytes) {     // 鍵の前半で、中身を混ぜる(もう一度かけると元に戻る)
+    var k = sougeiHmacKey(key.subarray(0, 32)), out = new Uint8Array(bytes.length);
+    for (var n = 0; n * 32 < bytes.length; n++) {
+      var pad = sougeiHmac(k, sougeiJoin(nonce, new Uint8Array([(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255])));
+      for (var i = 0; i < 32 && n * 32 + i < bytes.length; i++) out[n * 32 + i] = bytes[n * 32 + i] ^ pad[i];
+    }
+    return out;
+  }
+  function sougeiSeal(key, nonce, body) { return sougeiB64(sougeiHmac(sougeiHmacKey(key.subarray(32, 64)), sougeiJoin(nonce, body))); }   // 鍵の後半で、合っているかの印
+  function sougeiUtf8(s) {
+    var t = unescape(encodeURIComponent(s)), out = new Uint8Array(t.length);
+    for (var i = 0; i < t.length; i++) out[i] = t.charCodeAt(i);
+    return out;
+  }
+  function sougeiUnUtf8(bytes) {
+    var t = '';
+    for (var i = 0; i < bytes.length; i += 4096) t += String.fromCharCode.apply(null, bytes.subarray(i, i + 4096));
+    return decodeURIComponent(escape(t));
+  }
+  var SOUGEI_B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  function sougeiB64(bytes) {
+    var s = '';
+    for (var i = 0; i < bytes.length; i += 3) {
+      var n = (bytes[i] << 16) | ((bytes[i + 1] || 0) << 8) | (bytes[i + 2] || 0);
+      s += SOUGEI_B64[n >> 18] + SOUGEI_B64[(n >> 12) & 63] + (i + 1 < bytes.length ? SOUGEI_B64[(n >> 6) & 63] : '=') + (i + 2 < bytes.length ? SOUGEI_B64[n & 63] : '=');
+    }
+    return s;
+  }
+  function sougeiUnB64(s) {
+    s = s.replace(/=+$/, '');
+    var out = new Uint8Array(Math.floor(s.length * 3 / 4)), n = 0, bits = 0, at = 0;
+    for (var i = 0; i < s.length; i++) {
+      n = ((n << 6) | SOUGEI_B64.indexOf(s[i])) & 0xffffff; bits += 6;
+      if (bits >= 8) { bits -= 8; out[at++] = (n >> bits) & 255; }
+    }
+    return out;
+  }
+  // --- 暗号の部品ここまで ---
+
+  // ---------- パスワード ----------
+  // 中身は暗号で届く。一度パスワードが合えば、このスマホには鍵を覚えておく(パスワードそのものは残さない)
+  function unlock(d, key) {
+    var nonce = sougeiUnB64(d.nonce), body = sougeiUnB64(d.body);
+    if (key.length !== 64 || sougeiSeal(key, nonce, body) !== d.seal) return null;
+    var open = JSON.parse(sougeiUnUtf8(sougeiStream(key, nonce, body)));
+    open.locked = true;
+    return open;
+  }
+  function receive(d) {
+    if (!d.body) { if (!d.days) throw new Error(); document.body.classList.remove('locked'); show(d); return; }
+    sealed = d;
+    var kept = load('sougei-key-' + ID), open = kept ? unlock(d, sougeiUnB64(kept)) : null;
+    if (open) { document.body.classList.remove('locked'); show(open); }
+    else lockScreen();
+  }
+  function derive(password, salt, rounds) {     // スマホに入っている速い仕組みがあれば使う
+    if (window.crypto && crypto.subtle) {
+      return crypto.subtle.importKey('raw', sougeiUtf8(password), 'PBKDF2', false, ['deriveBits']).then(function (k) {
+        return crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: salt, iterations: rounds }, k, 512);
+      }).then(function (bits) { return new Uint8Array(bits); });
+    }
+    return Promise.resolve(sougeiStretch(password, salt, rounds));
+  }
+  function lockScreen() {
+    data = null;
+    document.body.classList.add('locked');
+    $('picker').hidden = true;
+    if ($('pw')) return;                    // 入力している途中は、そのまま
+    $('main').innerHTML = '<form class="lock" id="lock"><div class="icon">🔒</div><h2>パスワードを入力してください</h2>' +
+      '<p>入力するのは最初の1回だけです。</p>' +
+      '<input id="pw" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="パスワード">' +
+      '<label class="show"><input type="checkbox" id="showpw">文字を表示する</label>' +
+      '<button class="go" id="go" type="submit">開く</button><div class="wrong" id="wrong" role="alert"></div></form>';
+  }
+  document.addEventListener('change', function (e) {
+    if (e.target.id === 'showpw') $('pw').type = e.target.checked ? 'text' : 'password';
+  });
+  document.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var password = $('pw').value.normalize('NFKC').trim();
+    if (!password || !sealed) return;
+    $('go').disabled = true; $('go').textContent = '確認しています…'; $('wrong').textContent = '';
+    var retry = function (message) { $('go').disabled = false; $('go').textContent = '開く'; $('wrong').textContent = message; };
+    setTimeout(function () {                // 画面を書き換えてから、鍵を作る(数秒かかることがある)
+      derive(password, sougeiUnB64(sealed.salt), sealed.rounds).then(function (key) {
+        var open = unlock(sealed, key);
+        if (!open) { retry('パスワードが違います。'); return; }
+        save('sougei-key-' + ID, sougeiB64(key));
+        document.body.classList.remove('locked');
+        $('main').innerHTML = '';
+        show(open); window.scrollTo(0, 0);
+      }).catch(function () { retry('開けませんでした。もう一度お試しください。'); });
+    }, 50);
+  });
 
   // ---------- 読み込み ----------
   var loading = false, last = 0;
@@ -396,10 +643,10 @@ h2.day { margin: 16px 16px 0; font-size: 20px; }
   }
   function fail() {
     loading = false;
-    if (!data) $('main').innerHTML = '<p class="state">読み込めませんでした。<br>電波の良いところで、もう一度開いてください。</p>';
+    if (!data && !sealed) $('main').innerHTML = '<p class="state">読み込めませんでした。<br>電波の良いところで、もう一度開いてください。</p>';
   }
   function fetchData() {
-    if (window.SOUGEI_DATA) { show(window.SOUGEI_DATA); return; }       // 見た目の確認用
+    if (window.SOUGEI_DATA) { receive(window.SOUGEI_DATA); return; }    // 見た目の確認用
     if (!/^[A-Za-z0-9_-]{20,}$/.test(ID)) { $('main').innerHTML = '<p class="state">LINEで届いたリンクから開いてください。</p>'; return; }
     if (loading) return;
     loading = true; last = Date.now();
@@ -409,9 +656,9 @@ h2.day { margin: 16px 16px 0; font-size: 20px; }
       try {
         var text = r.table.rows.map(function (row) { return String(row.c[0].v).slice(1); }).join('');
         var d = JSON.parse(text);
-        if (!d.days) throw new Error();
+        if (!d.days && !d.body) throw new Error();
         save('sougei-data-' + ID, text);
-        show(d);
+        receive(d);
       } catch (e) { fail(); }
     };
     script.onerror = function () { clearTimeout(timer); script.remove(); fail(); };
@@ -419,7 +666,7 @@ h2.day { margin: 16px 16px 0; font-size: 20px; }
       encodeURIComponent('ページ用データ') + '&_=' + Date.now();
     document.body.appendChild(script);
   }
-  try { var kept = load('sougei-data-' + ID); if (kept && !window.SOUGEI_DATA) show(JSON.parse(kept)); } catch (e) {}
+  try { var kept = load('sougei-data-' + ID); if (kept && !window.SOUGEI_DATA) receive(JSON.parse(kept)); } catch (e) {}
   fetchData();
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden && Date.now() - last > 60000) fetchData();
