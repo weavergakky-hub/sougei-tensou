@@ -135,9 +135,9 @@ function checkView(){
   return block("誰のシフトか読み取れない記載", "全体シフトに書いてあるのに、どの人のマイシフトにも出ていません。人を選んで「反映」を押すと、全体シフトの名前が変わります。名前でない記載は、そのままにしてください。",
       DATA.unread.map(x => [md(x.date), x.place, x.text]), ["日付","現場","全体シフトの記載"],
       DATA.unread.map((x,n) => `<select id="n${n}">${people}</select><button data-act="name" data-n="${n}">反映</button>`), "直す人") +
-    block("同じ時間帯に2つの現場", "記載ミスです。消す方の現場を選んでください。文字は残し、取り消し線を引きます。",
+    block("同じ時間帯に2つの現場", "記載ミスなら、消す方の現場を選んでください(文字は残し、取り消し線を引きます)。両方入るなら「そのまま」を選びます。",
       DATA.twice.map(x => [md(x.date), SLOTS[x.slot], x.name, x.text]), ["日付","時間帯","氏名","現場"],
-      DATA.twice.map((x,n) => `<select id="t${n}">${siteOptions(x.sites)}</select><button data-act="twice" data-n="${n}">取り消し線を引く</button>`), "消す方") +
+      DATA.twice.map((x,n) => `<select id="t${n}">${siteOptions(x.sites)}<option value="__keep">そのまま(両方の現場に入る)</option></select><button data-act="twice" data-n="${n}">反映</button>`), "対応") +
     block("公休希望の日に勤務", "勤務のままで良ければ「OK」(公休希望の欄の名前に赤い取り消し線)。直す時は「修正が必要」を選び、外す勤務を選んでください。",
       DATA.wish.map(x => [md(x.date), x.name, x.text]), ["日付","氏名","勤務"],
       DATA.wish.map((x,n) => `<select id="w${n}" data-n="${n}" class="judge"><option value="">OKか修正かを選ぶ</option><option value="ok">OK(勤務する)</option><option value="fix">修正が必要</option></select><select id="ws${n}" hidden>${siteOptions(x.sites)}</select><button data-act="wish" data-n="${n}">反映</button>`), "確認") +
@@ -155,9 +155,14 @@ function act(button){
     ask = `${md(x.date)} ${x.place}\n「${x.text}」を ${name} さんに直します。\n(時間などの書き込みは残ります)`;
   } else if (kind === "twice") {
     const x = DATA.twice[n], site = $("t"+n).value;
-    if (!site) return alert("消す現場を選んでください。");
-    action = {type:"remove", from:"twice", date:x.date, slot:x.slot, name:x.name, site};
-    ask = `${md(x.date)} ${x.name} さんの「${site}」に取り消し線を引きます。`;
+    if (!site) return alert("消す現場か「そのまま」を選んでください。");
+    if (site === "__keep") {
+      action = {type:"keep", date:x.date, slot:x.slot, name:x.name};
+      ask = `${md(x.date)} ${x.name} さんの「${x.text}」は、そのままにします。\n(全体シフトは変えず、この一覧から外します)`;
+    } else {
+      action = {type:"remove", from:"twice", date:x.date, slot:x.slot, name:x.name, site};
+      ask = `${md(x.date)} ${x.name} さんの「${site}」に取り消し線を引きます。`;
+    }
   } else if (kind === "wish") {
     const x = DATA.wish[n], judge = $("w"+n).value, site = $("ws"+n).value;
     if (!judge) return alert("OKか修正が必要かを選んでください。");
@@ -174,7 +179,8 @@ function act(button){
     action = {type:"undo", id:h.id};
     ask = `元に戻します。\n${h.text}`;
   }
-  if (confirm(`全体シフトを書き換えます。\n\n${ask}\n\nよろしいですか？`)) load(offset, action);
+  const head = action.type === "keep" ? "" : "全体シフトを書き換えます。\n\n";
+  if (confirm(`${head}${ask}\n\nよろしいですか？`)) load(offset, action);
 }
 function dayView(){
   const i = DATA.dates.indexOf(day);
