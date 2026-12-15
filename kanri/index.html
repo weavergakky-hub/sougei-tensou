@@ -42,6 +42,15 @@ td.d{white-space:nowrap}
 tr.today{background:#fff7d6}
 .site{margin-bottom:6px}
 .site b{display:block}
+td.act{min-width:170px}
+td.act select{width:100%;padding:6px;border:1px solid var(--line);border-radius:8px;background:#fff;margin-bottom:5px}
+td.act button{padding:5px 12px;background:var(--brand);color:#fff;border-color:var(--brand)}
+@media (max-width:700px){
+table.acts,table.acts tbody,table.acts tr,table.acts td{display:block;width:100%}
+table.acts tr:first-child{display:none}
+table.acts tr{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:10px}
+table.acts td{border:0;padding:2px 0}
+}
 </style>
 </head>
 <body>
@@ -85,15 +94,20 @@ let DATA = null, offset = 0, view = "check", day = "", person = "", code = "";
 try { code = localStorage.getItem("kanriCode") || ""; } catch (e) {}
 
 function gate(text){ $("gate").hidden = false; $("app").hidden = true; $("msg").textContent = text; $("go").disabled = false; }
-async function load(next){
+async function load(next, action){
   const busy = ["prev","next","reload","go"];
   busy.forEach(id => $(id).disabled = true);
   if ($("app").hidden) $("msg").textContent = "読み込んでいます…(20秒ほどかかることがあります)";
-  else $("info").textContent = "読み込んでいます…";
+  else $("info").textContent = action ? "全体シフトに反映しています…(1分ほどかかることがあります。閉じないでください)" : "読み込んでいます…";
+  document.querySelectorAll("#view button").forEach(b => b.disabled = true);
   let answer;
-  try { answer = await (await fetch(URL_, {method:"POST", body:JSON.stringify({myadmin:{code, offset:next}})})).json(); }
+  try { answer = await (await fetch(URL_, {method:"POST", body:JSON.stringify({myadmin:{code, offset:next, action}})})).json(); }
   catch (e) { answer = {error:"server"}; }
   busy.forEach(id => $(id).disabled = false);
+  if (answer.error && action && DATA) {
+    render();
+    return alert("結果を確認できませんでした。「読み直す」を押して、変わっているか確かめてください。");
+  }
   if (answer.error) {
     if (answer.error === "wrong") { code = ""; try { localStorage.removeItem("kanriCode"); } catch (e) {} }
     if (answer.error === "none" && DATA) { render(); return alert(MESSAGES.none); }
@@ -105,19 +119,62 @@ async function load(next){
   if (!DATA.people.some(p => p.name === person)) person = DATA.people.length ? DATA.people[0].name : "";
   $("gate").hidden = true; $("app").hidden = false; $("code").value = "";
   render();
+  if (answer.actionError) alert(answer.actionError === "busy" ? "ほかの操作の途中でした。少し待ってから、もう一度押してください。"
+    : "全体シフトが先に変わっていたので、書き換えませんでした。下の一覧を確かめてください。");
 }
-function block(title, note, rows, heads){
+// rows は [セルの中身…]。acts は行ごとの操作欄(HTML)
+function block(title, note, rows, heads, acts, actHead){
   return `<section><h2>${title}(${rows.length}件)</h2><p class="note">${note}</p>` + (rows.length
-    ? `<div class="scroll"><table><tr>${heads.map(h => `<th>${h}</th>`).join("")}</tr>${rows.map(r => `<tr>${r.map((v,i) => `<td${i?"":' class="d"'}>${esc(v)}</td>`).join("")}</tr>`).join("")}</table></div>`
+    ? `<div class="scroll"><table class="${acts ? "acts" : ""}"><tr>${heads.map(h => `<th>${h}</th>`).join("")}${acts ? `<th>${actHead}</th>` : ""}</tr>${rows.map((r,n) => `<tr>${r.map((v,i) => `<td${i?"":' class="d"'}>${esc(v)}</td>`).join("")}${acts ? `<td class="act">${acts[n]}</td>` : ""}</tr>`).join("")}</table></div>`
     : '<p class="none">ありません。</p>') + "</section>";
 }
+const siteOptions = sites => '<option value="">消す現場を選ぶ</option>' + sites.map(o => `<option value="${esc(o.site)}">${esc(o.site)}</option>`).join("");
 function checkView(){
-  return block("誰のシフトか読み取れない記載", "全体シフトに書いてあるのに、どの人のマイシフトにも出ていません。名前をスタッフリストの名前に直すと出ます。",
-      DATA.unread.map(x => [md(x.date), x.place, x.text]), ["日付","現場","全体シフトの記載"]) +
-    block("同じ時間帯に2つの現場", "入力の間違いか、本当に掛け持ちかを確認してください。",
-      DATA.twice.map(x => [md(x.date), SLOTS[x.slot], x.name, x.text]), ["日付","時間帯","氏名","現場"]) +
-    block("公休希望の日に勤務", "公休希望の欄と勤務の両方に名前があります。",
-      DATA.wish.map(x => [md(x.date), x.name, x.text]), ["日付","氏名","勤務"]);
+  const people = '<option value="">社番・氏名を選ぶ</option>' + DATA.staff.map(p => `<option value="${esc(p[1])}">${esc(p[0])} ${esc(p[1])}</option>`).join("");
+  const history = DATA.history || [];
+  return block("誰のシフトか読み取れない記載", "全体シフトに書いてあるのに、どの人のマイシフトにも出ていません。人を選んで「反映」を押すと、全体シフトの名前が変わります。名前でない記載は、そのままにしてください。",
+      DATA.unread.map(x => [md(x.date), x.place, x.text]), ["日付","現場","全体シフトの記載"],
+      DATA.unread.map((x,n) => `<select id="n${n}">${people}</select><button data-act="name" data-n="${n}">反映</button>`), "直す人") +
+    block("同じ時間帯に2つの現場", "記載ミスです。消す方の現場を選んでください。文字は残し、取り消し線を引きます。",
+      DATA.twice.map(x => [md(x.date), SLOTS[x.slot], x.name, x.text]), ["日付","時間帯","氏名","現場"],
+      DATA.twice.map((x,n) => `<select id="t${n}">${siteOptions(x.sites)}</select><button data-act="twice" data-n="${n}">取り消し線を引く</button>`), "消す方") +
+    block("公休希望の日に勤務", "勤務のままで良ければ「OK」(公休希望の欄の名前に赤い取り消し線)。直す時は「修正が必要」を選び、外す勤務を選んでください。",
+      DATA.wish.map(x => [md(x.date), x.name, x.text]), ["日付","氏名","勤務"],
+      DATA.wish.map((x,n) => `<select id="w${n}" data-n="${n}" class="judge"><option value="">OKか修正かを選ぶ</option><option value="ok">OK(勤務する)</option><option value="fix">修正が必要</option></select><select id="ws${n}" hidden>${siteOptions(x.sites)}</select><button data-act="wish" data-n="${n}">反映</button>`), "確認") +
+    block("この画面から変えた履歴", "新しい順に20件です。「元に戻す」で変える前の内容に戻せます。",
+      history.map(h => [h.at, h.who, h.text]), ["日時","管理者","内容"],
+      history.map((h,n) => h.undone ? `<span class="none">戻し済み(${esc(h.undone)})</span>` : `<button data-act="undo" data-n="${n}">元に戻す</button>`), "操作");
+}
+function act(button){
+  const n = +button.dataset.n, kind = button.dataset.act;
+  let action, ask;
+  if (kind === "name") {
+    const x = DATA.unread[n], name = $("n"+n).value;
+    if (!name) return alert("人を選んでください。");
+    action = {type:"name", r:x.r, c:x.c, old:x.text, name};
+    ask = `${md(x.date)} ${x.place}\n「${x.text}」を ${name} さんに直します。\n(時間などの書き込みは残ります)`;
+  } else if (kind === "twice") {
+    const x = DATA.twice[n], site = $("t"+n).value;
+    if (!site) return alert("消す現場を選んでください。");
+    action = {type:"remove", from:"twice", date:x.date, slot:x.slot, name:x.name, site};
+    ask = `${md(x.date)} ${x.name} さんの「${site}」に取り消し線を引きます。`;
+  } else if (kind === "wish") {
+    const x = DATA.wish[n], judge = $("w"+n).value, site = $("ws"+n).value;
+    if (!judge) return alert("OKか修正が必要かを選んでください。");
+    if (judge === "ok") {
+      action = {type:"wishok", date:x.date, name:x.name};
+      ask = `${md(x.date)} ${x.name} さんは勤務でOKにします。\n公休希望の欄の名前に赤い取り消し線を引きます。`;
+    } else {
+      if (!site) return alert("外す現場を選んでください。");
+      action = {type:"remove", from:"wish", date:x.date, name:x.name, site};
+      ask = `${md(x.date)} ${x.name} さんの「${site}」に取り消し線を引きます。`;
+    }
+  } else {
+    const h = DATA.history[n];
+    action = {type:"undo", id:h.id};
+    ask = `元に戻します。\n${h.text}`;
+  }
+  if (confirm(`全体シフトを書き換えます。\n\n${ask}\n\nよろしいですか？`)) load(offset, action);
 }
 function dayView(){
   const i = DATA.dates.indexOf(day);
@@ -157,6 +214,8 @@ function render(){
     $("dnext").onclick = () => { day = DATA.dates[DATA.dates.indexOf(day) + 1]; render(); };
   }
   if ($("psel")) $("psel").onchange = e => { person = e.target.value; render(); };
+  document.querySelectorAll("[data-act]").forEach(b => b.onclick = () => act(b));
+  document.querySelectorAll(".judge").forEach(j => j.onchange = () => $("ws"+j.dataset.n).hidden = j.value !== "fix");
 }
 document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
   view = b.dataset.v;
