@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>マイシフト管理</title>
+<style>
+:root{--bg:#f3f5f8;--card:#fff;--ink:#17212e;--sub:#657283;--line:#dde2e9;--brand:#1d4e7a}
+*{box-sizing:border-box;margin:0;padding:0}
+html{color-scheme:light}
+body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic UI",sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 14px}
+button:disabled{opacity:.4;cursor:default}
+[hidden]{display:none !important}
+.gate{max-width:360px;margin:12vh auto;background:var(--card);border-radius:16px;padding:28px;box-shadow:0 2px 14px rgba(0,0,0,.08)}
+.gate h1{font-size:19px;margin-bottom:10px}
+.gate input{display:block;width:100%;margin-top:14px;padding:11px;border:1px solid var(--line);border-radius:8px;font-size:17px}
+.gate button{width:100%;margin-top:14px;background:var(--brand);color:#fff;border:0;padding:12px;font-weight:700}
+header{background:var(--brand);color:#fff;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+header h1{font-size:17px;margin-right:auto}
+header .month{display:flex;gap:8px;align-items:center;font-weight:700}
+header button{background:rgba(255,255,255,.15);color:#fff;border:0}
+main{padding:14px 16px;max-width:1100px;margin:0 auto}
+.info{color:var(--sub);margin-bottom:10px}
+.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.tabs button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+section{background:var(--card);border-radius:12px;padding:14px;margin-bottom:14px}
+h2{font-size:15px;margin-bottom:4px}
+.note{color:var(--sub);font-size:12.5px;margin-bottom:8px}
+table{width:100%;border-collapse:collapse}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#eef1f5;font-weight:700;white-space:nowrap}
+td.d{white-space:nowrap}
+.scroll{overflow-x:auto}
+.none{color:var(--sub)}
+.pick{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+.pick select{padding:7px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.sat th.d,.sat td.d{color:#1f5fb0}
+.sun th.d,.sun td.d{color:#c0392b}
+tr.today{background:#fff7d6}
+.site{margin-bottom:6px}
+.site b{display:block}
+</style>
+</head>
+<body>
+<div class="gate" id="gate">
+  <h1>マイシフト管理</h1>
+  <p id="msg">合言葉を入れてください。</p>
+  <form id="form">
+    <input id="code" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required>
+    <button id="go" type="submit">開く</button>
+  </form>
+</div>
+<div id="app" hidden>
+<header>
+  <h1>マイシフト管理</h1>
+  <div class="month"><button id="prev">‹ 前の月</button><span id="title"></span><button id="next">次の月 ›</button></div>
+  <button id="reload">読み直す</button>
+  <button id="logout">ログアウト</button>
+</header>
+<main>
+  <p class="info" id="info"></p>
+  <div class="tabs">
+    <button data-v="check" class="on">要確認</button>
+    <button data-v="day">日付ごと</button>
+    <button data-v="person">個人ごと</button>
+  </div>
+  <div id="view"></div>
+</main>
+</div>
+<script>
+// このページには、名前やシフトの情報は書かない。合言葉が合った時だけ Apps Script から受け取る。
+const URL_ = "https://script.google.com/macros/s/AKfycbyo_6ijz9mZEHAkKVrYE0JP6rBjr_Xm6jDDJGU4xtGNmW9JfYgEM6L6t5JqY1C33EvuoQ/exec";
+const WD = "日月火水木金土", SLOTS = ["朝","昼","夜"];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const parse = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y,m-1,d); };
+const md = s => { const d = parse(s); return `${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]})`; };
+const now = new Date(), today = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;
+const dayClass = s => [parse(s).getDay()===6?"sat":parse(s).getDay()===0?"sun":"", s===today?"today":""].join(" ");
+const MESSAGES = {wrong:"合言葉が違います。", locked:"何度も違ったので、1時間ほど止めています。", none:"この月の全体シフトは、まだありません。", server:"読み込めませんでした。時間をおいて、もう一度開いてください。"};
+let DATA = null, offset = 0, view = "check", day = "", person = "", code = "";
+try { code = localStorage.getItem("kanriCode") || ""; } catch (e) {}
+
+function gate(text){ $("gate").hidden = false; $("app").hidden = true; $("msg").textContent = text; $("go").disabled = false; }
+async function load(next){
+  const busy = ["prev","next","reload","go"];
+  busy.forEach(id => $(id).disabled = true);
+  if ($("app").hidden) $("msg").textContent = "読み込んでいます…(20秒ほどかかることがあります)";
+  else $("info").textContent = "読み込んでいます…";
+  let answer;
+  try { answer = await (await fetch(URL_, {method:"POST", body:JSON.stringify({myadmin:{code, offset:next}})})).json(); }
+  catch (e) { answer = {error:"server"}; }
+  busy.forEach(id => $(id).disabled = false);
+  if (answer.error) {
+    if (answer.error === "wrong") { code = ""; try { localStorage.removeItem("kanriCode"); } catch (e) {} }
+    if (answer.error === "none" && DATA) { render(); return alert(MESSAGES.none); }
+    return gate(MESSAGES[answer.error] || MESSAGES.server);
+  }
+  try { localStorage.setItem("kanriCode", code); } catch (e) {}
+  DATA = answer; offset = next;
+  day = DATA.dates.includes(today) ? today : DATA.dates[0];
+  if (!DATA.people.some(p => p.name === person)) person = DATA.people.length ? DATA.people[0].name : "";
+  $("gate").hidden = true; $("app").hidden = false; $("code").value = "";
+  render();
+}
+function block(title, note, rows, heads){
+  return `<section><h2>${title}(${rows.length}件)</h2><p class="note">${note}</p>` + (rows.length
+    ? `<div class="scroll"><table><tr>${heads.map(h => `<th>${h}</th>`).join("")}</tr>${rows.map(r => `<tr>${r.map((v,i) => `<td${i?"":' class="d"'}>${esc(v)}</td>`).join("")}</tr>`).join("")}</table></div>`
+    : '<p class="none">ありません。</p>') + "</section>";
+}
+function checkView(){
+  return block("誰のシフトか読み取れない記載", "全体シフトに書いてあるのに、どの人のマイシフトにも出ていません。名前をスタッフリストの名前に直すと出ます。",
+      DATA.unread.map(x => [md(x.date), x.place, x.text]), ["日付","現場","全体シフトの記載"]) +
+    block("同じ時間帯に2つの現場", "入力の間違いか、本当に掛け持ちかを確認してください。",
+      DATA.twice.map(x => [md(x.date), SLOTS[x.slot], x.name, x.text]), ["日付","時間帯","氏名","現場"]) +
+    block("公休希望の日に勤務", "公休希望の欄と勤務の両方に名前があります。",
+      DATA.wish.map(x => [md(x.date), x.name, x.text]), ["日付","氏名","勤務"]);
+}
+function dayView(){
+  const i = DATA.dates.indexOf(day);
+  const cols = SLOTS.map((slot, s) => {
+    const sites = {};
+    DATA.people.forEach(p => {
+      const v = p.days[i][s]; if (!v) return;
+      const m = v.match(/^(.*?)(?: (\d{1,2}:\d\d~.*|~\d{1,2}:\d\d.*))?$/);
+      (sites[m[1]] = sites[m[1]] || []).push(p.name + (m[2] ? `(${m[2]})` : ""));
+    });
+    const keys = Object.keys(sites).sort();
+    return keys.length ? keys.map(k => `<div class="site"><b>${esc(k)}(${sites[k].length}人)</b>${sites[k].map(esc).join("<br>")}</div>`).join("") : '<span class="none">なし</span>';
+  });
+  return `<section><div class="pick"><button id="dprev" ${i ? "" : "disabled"}>‹ 前の日</button>
+    <select id="dsel">${DATA.dates.map(d => `<option value="${d}" ${d===day?"selected":""}>${md(d)}</option>`).join("")}</select>
+    <button id="dnext" ${i < DATA.dates.length-1 ? "" : "disabled"}>次の日 ›</button></div>
+    <p class="note">マイシフトに出ている内容です。全体シフトの同じ日の列と見比べてください。</p>
+    <div class="scroll"><table><tr>${SLOTS.map(s => `<th>${s}</th>`).join("")}</tr><tr>${cols.map(c => `<td style="width:33%">${c}</td>`).join("")}</tr></table></div></section>`;
+}
+function personView(){
+  const p = DATA.people.find(x => x.name === person);
+  if (!p) return '<section><p class="none">この月に勤務のある人はいません。</p></section>';
+  return `<section><div class="pick"><select id="psel">${DATA.people.map(x => `<option value="${esc(x.name)}" ${x.name===person?"selected":""}>${esc(x.no)} ${esc(x.name)}</option>`).join("")}</select>
+    <span>出勤 ${p.count}日</span></div><p class="note">本人のマイシフトに出ている内容です。</p>
+    <div class="scroll"><table><tr><th>日付</th><th>朝</th><th>昼</th><th>夜</th></tr>${DATA.dates.map((d,i) =>
+      `<tr class="${dayClass(d)}"><td class="d">${md(d)}</td>${p.days[i].map(v => `<td>${esc(v)}</td>`).join("")}</tr>`).join("")}</table></div></section>`;
+}
+function render(){
+  $("title").textContent = `${DATA.year}年${DATA.month}月期`;
+  $("info").textContent = `${DATA.admin} さん ／ 全体シフトの読み込み ${DATA.updated} ／ 勤務のある人 ${DATA.people.length}人`;
+  $("prev").disabled = offset <= -1;
+  $("next").disabled = offset >= 1;
+  $("view").innerHTML = view === "check" ? checkView() : view === "day" ? dayView() : personView();
+  if ($("dsel")) {
+    $("dsel").onchange = e => { day = e.target.value; render(); };
+    $("dprev").onclick = () => { day = DATA.dates[DATA.dates.indexOf(day) - 1]; render(); };
+    $("dnext").onclick = () => { day = DATA.dates[DATA.dates.indexOf(day) + 1]; render(); };
+  }
+  if ($("psel")) $("psel").onchange = e => { person = e.target.value; render(); };
+}
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+  view = b.dataset.v;
+  document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
+  render();
+});
+$("form").onsubmit = e => { e.preventDefault(); code = $("code").value.trim().toLowerCase(); load(0); };
+$("prev").onclick = () => load(offset - 1);
+$("next").onclick = () => load(offset + 1);
+$("reload").onclick = () => load(offset);
+$("logout").onclick = () => { code = ""; DATA = null; try { localStorage.removeItem("kanriCode"); } catch (e) {} gate("ログアウトしました。"); };
+if (code) load(0);
+</script>
+</body>
+</html>
