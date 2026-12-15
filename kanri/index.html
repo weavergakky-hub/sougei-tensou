@@ -43,6 +43,7 @@ tr.today{background:#fff7d6}
 .site{margin-bottom:6px}
 .site b{display:block}
 td.act{min-width:170px}
+td.act input.ntext{width:100%;padding:6px;border:1px solid var(--line);border-radius:8px;background:#fff;margin-bottom:5px}
 td.act select{width:100%;padding:6px;border:1px solid var(--line);border-radius:8px;background:#fff;margin-bottom:5px}
 td.act button{padding:5px 12px;background:var(--brand);color:#fff;border-color:var(--brand)}
 @media (max-width:700px){
@@ -134,7 +135,7 @@ function checkView(){
   const history = DATA.history || [];
   return block("誰のシフトか読み取れない記載", "全体シフトに書いてあるのに、どの人のマイシフトにも出ていません。人を選んで「反映」を押すと、全体シフトの名前が変わります。名前でない記載は、そのままにしてください。",
       DATA.unread.map(x => [md(x.date), x.place, x.text]), ["日付","現場","全体シフトの記載"],
-      DATA.unread.map((x,n) => `<select id="n${n}">${people}</select><button data-act="name" data-n="${n}">反映</button>`), "直す人") +
+      DATA.unread.map((x,n) => `<select id="n${n}" class="nsel" data-n="${n}">${people}<option value="__text">手入力で直す</option></select><input type="text" id="nt${n}" class="ntext" maxlength="60" placeholder="書き換える内容を入力" value="${esc(x.text)}" hidden><button data-act="name" data-n="${n}">反映</button>`), "直す人") +
     block("同じ時間帯に2つの現場", "記載ミスなら、消す方の現場を選んでください(文字は残し、取り消し線を引きます)。両方入るなら「そのまま」を選びます。",
       DATA.twice.map(x => [md(x.date), SLOTS[x.slot], x.name, x.text]), ["日付","時間帯","氏名","現場"],
       DATA.twice.map((x,n) => `<select id="t${n}">${siteOptions(x.sites)}<option value="__keep">そのまま(両方の現場に入る)</option></select><button data-act="twice" data-n="${n}">反映</button>`), "対応") +
@@ -151,8 +152,17 @@ function act(button){
   if (kind === "name") {
     const x = DATA.unread[n], name = $("n"+n).value;
     if (!name) return alert("人を選んでください。");
+    if (name === "__text") {
+      const text = $("nt"+n).value.trim();
+      if (!text) return alert("書き換える内容を入力してください。");
+      if (text === x.text) return alert("今の記載と同じです。");
+      if (/^[=+\-@]/.test(text)) return alert("先頭に = + - @ は使えません。");
+      action = {type:"text", r:x.r, c:x.c, old:x.text, text};
+      ask = `${md(x.date)} ${x.place}\n「${x.text}」を\n「${text}」に書き換えます。\n(入力した内容そのままに置き換わります)`;
+    } else {
     action = {type:"name", r:x.r, c:x.c, old:x.text, name};
     ask = `${md(x.date)} ${x.place}\n「${x.text}」を ${name} さんに直します。\n(時間などの書き込みは残ります)`;
+    }
   } else if (kind === "twice") {
     const x = DATA.twice[n], site = $("t"+n).value;
     if (!site) return alert("消す現場か「そのまま」を選んでください。");
@@ -221,6 +231,7 @@ function render(){
   }
   if ($("psel")) $("psel").onchange = e => { person = e.target.value; render(); };
   document.querySelectorAll("[data-act]").forEach(b => b.onclick = () => act(b));
+  document.querySelectorAll(".nsel").forEach(j => j.onchange = () => $("nt"+j.dataset.n).hidden = j.value !== "__text");
   document.querySelectorAll(".judge").forEach(j => j.onchange = () => $("ws"+j.dataset.n).hidden = j.value !== "fix");
 }
 document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
