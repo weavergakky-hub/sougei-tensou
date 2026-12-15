@@ -247,15 +247,24 @@ const MESSAGES = {
   server: "読み込めませんでした。時間をおいて、もう一度開いてください。"
 };
 function say(text){ $("gate").hidden = false; $("app").hidden = true; $("gatemsg").textContent = text; }
+// 本人確認の情報は1時間ほどで期限が切れる。古いものを消して、LINEから取り直す
+function relogin(){
+  if (sessionStorage.getItem("relogin")) return say(MESSAGES.server + "(本人確認)");
+  sessionStorage.setItem("relogin", "1");
+  try { liff.logout(); } catch (e) {}
+  try { Object.keys(localStorage).filter(k => k.startsWith("LIFF_STORE:" + LIFF_ID)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  if (liff.isInClient()) location.replace(`https://liff.line.me/${LIFF_ID}`);
+  else liff.login({redirectUri:location.href});
+}
+const expired = () => { const t = liff.getDecodedIDToken(); return !t || t.exp * 1000 < Date.now() + 60000; };
 async function ask(extra){
-  const res = await fetch(`https://script.google.com/macros/s/${APP}/exec`, {method:"POST", body:JSON.stringify({myshift:{idToken:liff.getIDToken(), ...extra}})});
-  return res.json();
+  const body = JSON.stringify({myshift:{idToken:liff.getIDToken(), ...extra}});
+  const send = async () => (await fetch(`https://script.google.com/macros/s/${APP}/exec`, {method:"POST", body})).json();
+  try { return await send(); }
+  catch (e) { await new Promise(done => setTimeout(done, 2000)); return send(); }   // 通信が切れた時は1回だけやり直す
 }
 function show(answer){
-  if (answer.error === "login") {
-    if (sessionStorage.getItem("relogin")) return say(MESSAGES.server);
-    sessionStorage.setItem("relogin", "1"); liff.logout(); liff.login({redirectUri:location.href}); return;
-  }
+  if (answer.error === "login") return relogin();
   sessionStorage.removeItem("relogin");
   if (answer.error === "register") { say("最初の1回だけ、社番と確認コードを入れてください。"); $("form").hidden = false; return; }
   if (answer.error) { say(MESSAGES[answer.error] || MESSAGES.server); $("form").hidden = answer.error !== "wrong"; return; }
@@ -271,14 +280,15 @@ $("form").onsubmit = async e => {
   const half = s => s.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).trim();
   const button = $("form").querySelector("button");
   button.disabled = true; $("gatemsg").textContent = "確認しています…";
-  try { show(await ask({no:half($("inno").value), code:half($("incode").value)})); }
-  catch (err) { say(MESSAGES.server); }
+  try { if (expired()) relogin(); else show(await ask({no:half($("inno").value), code:half($("incode").value)})); }
+  catch (err) { say(MESSAGES.server + "(通信)"); }
   button.disabled = false;
 };
 liff.init({liffId:LIFF_ID}).then(async () => {
   if (!liff.isLoggedIn()) { liff.login({redirectUri:location.href}); return; }
+  if (expired()) return relogin();
   show(await ask());
-}).catch(() => say(MESSAGES.server));
+}).catch(() => say(MESSAGES.server + "(通信)"));
 </script>
 </body>
 </html>
