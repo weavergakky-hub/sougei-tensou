@@ -136,9 +136,9 @@ const siteOptions = sites => '<option value="">消す現場を選ぶ</option>' +
 function checkView(){
   const people = '<option value="">社番・氏名を選ぶ</option>' + DATA.staff.map(p => `<option value="${esc(p[1])}">${esc(p[0])} ${esc(p[1])}</option>`).join("");
   const history = DATA.history || [];
-  return block("誰のシフトか読み取れない記載", "全体シフトに書いてあるのに、どの人のマイシフトにも出ていません。人を選んで「反映」を押すと、全体シフトの名前が変わります。名前でない記載は、そのままにしてください。",
+  return block("誰のシフトか読み取れない記載", "全体シフトに書いてあるのに、どの人のマイシフトにも出ていません。人を選んで「反映」を押すと、全体シフトの名前が変わります。名前でないメモは「メモとして残す」を選ぶと、全体シフトは変えずにこの一覧から外します。",
       DATA.unread.map(x => [md(x.date), x.place, x.text]), ["日付","現場","全体シフトの記載"],
-      DATA.unread.map((x,n) => `<select id="n${n}" class="nsel" data-n="${n}">${people}<option value="__text">手入力で直す</option></select><input type="text" id="nt${n}" class="ntext" maxlength="60" placeholder="書き換える内容を入力" value="${esc(x.text)}" hidden><button data-act="name" data-n="${n}">反映</button>`), "直す人") +
+      DATA.unread.map((x,n) => `<select id="n${n}" class="nsel" data-n="${n}">${people}<option value="__memo">メモとして残す(マイシフトに反映しない)</option><option value="__text">手入力で直す</option></select><input type="text" id="nt${n}" class="ntext" maxlength="60" placeholder="書き換える内容を入力" value="${esc(x.text)}" hidden><button data-act="name" data-n="${n}">反映</button>`), "直す人") +
     block("同じ時間帯に2つの現場", "記載ミスなら、消す方の現場を選んでください(文字は残し、取り消し線を引きます)。両方入るなら「そのまま」を選びます。",
       DATA.twice.map(x => [md(x.date), SLOTS[x.slot], x.name, x.text]), ["日付","時間帯","氏名","現場"],
       DATA.twice.map((x,n) => `<select id="t${n}">${siteOptions(x.sites)}<option value="__keep">そのまま(両方の現場に入る)</option></select><button data-act="twice" data-n="${n}">反映</button>`), "対応") +
@@ -156,7 +156,10 @@ function act(button){
   if (kind === "name") {
     const x = DATA.unread[n], name = $("n"+n).value;
     if (!name) return alert("人を選んでください。");
-    if (name === "__text") {
+    if (name === "__memo") {
+      action = {type:"memo", r:x.r, c:x.c, old:x.text};
+      ask = `${md(x.date)} ${x.place}\n「${x.text}」はメモとして残します。\n(全体シフトは変えず、この一覧から外します)`;
+    } else if (name === "__text") {
       const text = $("nt"+n).value.trim();
       if (!text) return alert("書き換える内容を入力してください。");
       if (text === x.text) return alert("今の記載と同じです。");
@@ -193,7 +196,7 @@ function act(button){
     action = {type:"undo", id:h.id};
     ask = `元に戻します。\n${h.text}`;
   }
-  const head = action.type === "keep" ? "" : "全体シフトを書き換えます。\n\n";
+  const head = action.type === "keep" || action.type === "memo" ? "" : "全体シフトを書き換えます。\n\n";
   if (confirm(`${head}${ask}\n\nよろしいですか？`)) load(offset, action);
 }
 function dayView(){
