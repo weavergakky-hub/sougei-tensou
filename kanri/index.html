@@ -46,6 +46,9 @@ td.act{min-width:170px}
 td.act input.ntext{width:100%;padding:6px;border:1px solid var(--line);border-radius:8px;background:#fff;margin-bottom:5px}
 td.act select{width:100%;padding:6px;border:1px solid var(--line);border-radius:8px;background:#fff;margin-bottom:5px}
 td.act button{padding:5px 12px;background:var(--brand);color:#fff;border-color:var(--brand)}
+.pickok{display:block;margin-top:8px;white-space:nowrap}
+.bulk{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.bulk button{padding:7px 14px;background:var(--brand);color:#fff;border-color:var(--brand)}
 @media (max-width:700px){
 table.acts,table.acts tbody,table.acts tr,table.acts td{display:block;width:100%}
 table.acts tr:first-child{display:none}
@@ -124,10 +127,10 @@ async function load(next, action){
     : "全体シフトが先に変わっていたので、書き換えませんでした。下の一覧を確かめてください。");
 }
 // rows は [セルの中身…]。acts は行ごとの操作欄(HTML)
-function block(title, note, rows, heads, acts, actHead){
+function block(title, note, rows, heads, acts, actHead, foot){
   return `<section><h2>${title}(${rows.length}件)</h2><p class="note">${note}</p>` + (rows.length
     ? `<div class="scroll"><table class="${acts ? "acts" : ""}"><tr>${heads.map(h => `<th>${h}</th>`).join("")}${acts ? `<th>${actHead}</th>` : ""}</tr>${rows.map((r,n) => `<tr>${r.map((v,i) => `<td${i?"":' class="d"'}>${esc(v)}</td>`).join("")}${acts ? `<td class="act">${acts[n]}</td>` : ""}</tr>`).join("")}</table></div>`
-    : '<p class="none">ありません。</p>') + "</section>";
+    : '<p class="none">ありません。</p>') + (rows.length && foot ? foot : "") + "</section>";
 }
 const siteOptions = sites => '<option value="">消す現場を選ぶ</option>' + sites.map(o => `<option value="${esc(o.site)}">${esc(o.site)}</option>`).join("");
 function checkView(){
@@ -139,9 +142,10 @@ function checkView(){
     block("同じ時間帯に2つの現場", "記載ミスなら、消す方の現場を選んでください(文字は残し、取り消し線を引きます)。両方入るなら「そのまま」を選びます。",
       DATA.twice.map(x => [md(x.date), SLOTS[x.slot], x.name, x.text]), ["日付","時間帯","氏名","現場"],
       DATA.twice.map((x,n) => `<select id="t${n}">${siteOptions(x.sites)}<option value="__keep">そのまま(両方の現場に入る)</option></select><button data-act="twice" data-n="${n}">反映</button>`), "対応") +
-    block("公休希望の日に勤務", "勤務のままで良ければ「OK」(公休希望の欄の名前に赤い取り消し線)。直す時は「修正が必要」を選び、外す勤務を選んでください。",
+    block("公休希望の日に勤務", "勤務のままで良ければ「OK」(公休希望の欄の名前に赤い取り消し線)。直す時は「修正が必要」を選び、外す勤務を選んでください。OKのものは、チェックを付けて下のボタンでまとめて消せます。",
       DATA.wish.map(x => [md(x.date), x.name, x.text]), ["日付","氏名","勤務"],
-      DATA.wish.map((x,n) => `<select id="w${n}" data-n="${n}" class="judge"><option value="">OKか修正かを選ぶ</option><option value="ok">OK(勤務する)</option><option value="fix">修正が必要</option></select><select id="ws${n}" hidden>${siteOptions(x.sites)}</select><button data-act="wish" data-n="${n}">反映</button>`), "確認") +
+      DATA.wish.map((x,n) => `<select id="w${n}" data-n="${n}" class="judge"><option value="">OKか修正かを選ぶ</option><option value="ok">OK(勤務する)</option><option value="fix">修正が必要</option></select><select id="ws${n}" hidden>${siteOptions(x.sites)}</select><button data-act="wish" data-n="${n}">反映</button><label class="pickok"><input type="checkbox" class="wchk" value="${n}"> まとめてOKに選ぶ</label>`), "確認",
+      '<div class="bulk"><label><input type="checkbox" id="wall"> すべて選ぶ</label><button id="wbulk" disabled>選んだ分をOKにする</button></div>') +
     block("この画面から変えた履歴", "新しい順に20件です。「元に戻す」で変える前の内容に戻せます。",
       history.map(h => [h.at, h.who, h.text]), ["日時","管理者","内容"],
       history.map((h,n) => h.undone ? `<span class="none">戻し済み(${esc(h.undone)})</span>` : `<button data-act="undo" data-n="${n}">元に戻す</button>`), "操作");
@@ -232,6 +236,23 @@ function render(){
   if ($("psel")) $("psel").onchange = e => { person = e.target.value; render(); };
   document.querySelectorAll("[data-act]").forEach(b => b.onclick = () => act(b));
   document.querySelectorAll(".nsel").forEach(j => j.onchange = () => $("nt"+j.dataset.n).hidden = j.value !== "__text");
+  const checks = [...document.querySelectorAll(".wchk")];
+  const count = () => {
+    const c = checks.filter(x => x.checked).length;
+    $("wbulk").disabled = !c;
+    $("wbulk").textContent = c ? `選んだ${c}件をOKにする` : "選んだ分をOKにする";
+    $("wall").checked = c === checks.length;
+  };
+  checks.forEach(x => x.onchange = count);
+  if ($("wall")) $("wall").onchange = e => { checks.forEach(x => x.checked = e.target.checked); count(); };
+  if ($("wbulk")) $("wbulk").onclick = () => {
+    const list = checks.filter(x => x.checked).map(x => DATA.wish[+x.value]);
+    if (!list.length) return;
+    if (list.length > 60) return alert("一度にできるのは60件までです。");
+    const lines = list.map(x => `${md(x.date)} ${x.name}(${x.text})`).join("\n");
+    if (confirm(`全体シフトを書き換えます。\n\n次の${list.length}件を勤務でOKにします。\n${lines}\n\n公休希望の欄の名前に赤い取り消し線を引きます。\nよろしいですか？`))
+      load(offset, {type:"wishokmany", items:list.map(x => ({date:x.date, name:x.name}))});
+  };
   document.querySelectorAll(".judge").forEach(j => j.onchange = () => $("ws"+j.dataset.n).hidden = j.value !== "fix");
 }
 document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
